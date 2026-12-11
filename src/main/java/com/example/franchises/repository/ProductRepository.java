@@ -1,31 +1,41 @@
 package com.example.franchises.repository;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.example.franchises.dto.HighestStockResponse;
 import com.example.franchises.entity.Product;
 
-public interface ProductRepository extends JpaRepository<Product, Long>{
+public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    Optional<Product> deleteProductTolocation( Long idProduct, Long idLocation ); 
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM Product p WHERE p.idProduct = :idProduct AND p.location.idLocation = :idLocation")
+    int deleteProductFromLocation(@Param("idProduct") Long idProduct, @Param("idLocation") Long idLocation);
 
     @Query(value = """
-        SELECT t.branch_id AS branchId, t.branch_name AS branchName,
-            t.product_id AS productId, t.product_name AS productName, t.stock AS stock
-        FROM (
-            SELECT b.id AS branch_id, b.name AS branch_name,
-                p.id AS product_id, p.name AS product_name, p.stock,
-                ROW_NUMBER() OVER (PARTITION BY b.id ORDER BY p.stock DESC, p.id) AS rn
-            FROM branch b
-            JOIN product p ON p.branch_id = b.id
-            WHERE b.franchise_id = :franchiseId
-        ) t
-        WHERE t.rn = 1
-    """, nativeQuery = true)
-    List<Product> findProductHighestStockByFranchise(@Param("franchiseId") Long franchiseId);
-    
+                SELECT t.id_product AS idProduct,
+                       t.product_name AS productName,
+                       t.stock AS stock,
+                       t.id_location AS idLocation,
+                       t.location_name AS locationName
+                FROM (
+                    SELECT p.id_product,
+                           p.name AS product_name,
+                           p.stock,
+                           l.id_location,
+                           l.name AS location_name,
+                           ROW_NUMBER() OVER (PARTITION BY p.id_location ORDER BY p.stock DESC, p.id_product ASC) AS rn
+                    FROM product p
+                    JOIN location l ON p.id_location = l.id_location
+                    WHERE l.id_franchise = :franchiseId
+                ) t
+                WHERE t.rn = 1
+            """, nativeQuery = true)
+    List<HighestStockResponse> findProductHighestStockByFranchise(@Param("franchiseId") Long franchiseId);
 }
