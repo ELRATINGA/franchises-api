@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.franchises.dto.FranchiseRequest;
 import com.example.franchises.dto.HighestStockResponse;
-import com.example.franchises.entity.Product;
 import com.example.franchises.service.FranchiseService;
 
 import jakarta.validation.Valid;
